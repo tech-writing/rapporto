@@ -1,6 +1,7 @@
 # Changelog
 
 ## In progress
+- Slack/Export: Use hyphenated names and `YYYY-MM-DD_HH-MM` timestamps for threads and attachments.
 - Dependencies: Adjusted dependencies for `click-aliases`
 
 ## v0.6.2, 2026-04-25

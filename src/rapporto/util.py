@@ -1,12 +1,20 @@
 import datetime as dt
 import logging
+import re
 import sys
 import typing as t
+import unicodedata
 
 from aika import TimeIntervalParser
 from markdown_to_mrkdwn import SlackMarkdownConverter
 
 logger = logging.getLogger(__name__)
+
+
+def slugify(text: str) -> str:
+    """Join words with hyphens while keeping Unicode letters and numbers."""
+    text = unicodedata.normalize("NFKC", text).lower()
+    return re.sub(r"[\W_]+", "-", text).strip("-")
 
 
 def sanitize_title(title: str) -> str:
