@@ -7,6 +7,8 @@ import requests
 from slack_sdk import WebClient as SlackClient
 from slack_sdk.errors import SlackApiError
 
+from rapporto.util import slugify
+
 logger = logging.getLogger(__name__)
 
 
@@ -105,9 +107,9 @@ class SlackThreadExporter:
         logger.debug(f"Created output directories: {output_dir} and {attachments_dir}")
 
         # Generate sanitized filename
-        sanitized_channel_name = self._sanitize_filename(channel_name)
-        sanitized_title = self._sanitize_filename(title)
-        sanitized_ts = datetime.fromtimestamp(float(thread_ts)).strftime("%y-%m-%d-%H_%M")
+        sanitized_channel_name = slugify(channel_name) or channel_id
+        sanitized_title = slugify(title) or "thread"
+        sanitized_ts = datetime.fromtimestamp(float(thread_ts)).strftime("%Y-%m-%d_%H-%M")
         filename_md = f"{sanitized_channel_name}_{sanitized_title}_{sanitized_ts}.md"
         logger.debug(f"Generated markdown filename: {filename_md}")
 
@@ -163,8 +165,10 @@ class SlackThreadExporter:
             if "files" in message:
                 for file_info in message["files"]:
                     original_filename = file_info.get("name", "unnamed")
-                    sanitized_filename = self._sanitize_filename(original_filename)
-                    basename, extension = os.path.splitext(sanitized_filename)
+                    basename, extension = os.path.splitext(original_filename)
+                    if extension and not re.fullmatch(r"\.[\w-]+", extension):
+                        basename, extension = original_filename, ""
+                    basename = slugify(basename) or "attachment"
 
                     # Create unique filename with sanitized_ts and counter
                     unique_filename = f"{basename}_{sanitized_ts}_{file_counter}{extension}"
@@ -259,19 +263,6 @@ class SlackThreadExporter:
         thread_ts = f"{match.group(2)[:10]}.{match.group(2)[10:]}"
         logger.debug(f"Extracted channel ID: {channel_id}, Thread TS: {thread_ts}")
         return channel_id, thread_ts
-
-    def _sanitize_filename(self, filename):
-        """
-        Sanitize filename to remove any invalid characters.
-
-        :param filename: Original filename
-        :return: Sanitized filename
-        """
-        sanitized = "".join(
-            [c for c in filename if c.isalpha() or c.isdigit() or c in (" ", ".", "_")]
-        ).rstrip()
-        logger.debug(f"Sanitized filename from '{filename}' to '{sanitized}'")
-        return sanitized
 
     def _download_file(self, url, path, headers):
         """
